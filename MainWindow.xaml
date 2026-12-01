@@ -1,0 +1,468 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window
+    x:Class="PhotoCompressorWinUI.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:PhotoCompressorWinUI"
+    Title="Photo Compressor">
+
+    <Window.SystemBackdrop>
+        <MicaBackdrop />
+    </Window.SystemBackdrop>
+
+    <Grid x:Name="RootGrid">
+        <Grid.KeyboardAccelerators>
+            <KeyboardAccelerator Modifiers="Control" Key="O" Invoked="AccelOpenFiles_Invoked" />
+            <KeyboardAccelerator Modifiers="Control" Key="V" Invoked="AccelPaste_Invoked" />
+            <KeyboardAccelerator Key="Escape" Invoked="AccelCancel_Invoked" />
+        </Grid.KeyboardAccelerators>
+
+        <Grid.RowDefinitions>
+            <RowDefinition Height="48" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Native Windows 11 Title Bar -->
+        <Grid Grid.Row="0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <Grid x:Name="AppTitleBar" Grid.Column="0" Padding="16,0" Background="Transparent">
+                <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    <FontIcon Glyph="&#xEB9F;" FontSize="16" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                    <TextBlock Text="Photo Compressor" Style="{StaticResource BodyStrongTextBlockStyle}" VerticalAlignment="Center" />
+                    <TextBlock x:Name="TxtAppSubtitle" Text="v1.0.0" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" Margin="2,1,0,0" />
+                </StackPanel>
+            </Grid>
+
+            <Button x:Name="BtnTheme"
+                    Grid.Column="1"
+                    VerticalAlignment="Center"
+                    Margin="0,0,142,0"
+                    Padding="8,5"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    ToolTipService.ToolTip="Сменить тему (Системная / Светлая / Тёмная)"
+                    Click="BtnTheme_Click">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <FontIcon x:Name="IconTheme" Glyph="&#xE793;" FontSize="13" />
+                    <TextBlock x:Name="TxtThemeLabel" Text="Тема: Авто" Style="{StaticResource CaptionTextBlockStyle}" />
+                </StackPanel>
+            </Button>
+        </Grid>
+
+        <!-- Native Top NavigationView -->
+        <NavigationView x:Name="MainNav"
+                        Grid.Row="1"
+                        PaneDisplayMode="Top"
+                        IsBackButtonVisible="Collapsed"
+                        IsSettingsVisible="False"
+                        SelectionChanged="MainNav_SelectionChanged">
+            <NavigationView.MenuItems>
+                <NavigationViewItem x:Name="NavCompress" Content="Сжатие фото" Tag="compress" IsSelected="True">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xEB9F;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem x:Name="NavUpdates" Content="Обновления" Tag="updates">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE895;" />
+                    </NavigationViewItem.Icon>
+                    <NavigationViewItem.InfoBadge>
+                        <InfoBadge x:Name="UpdateBadge" Visibility="Collapsed" />
+                    </NavigationViewItem.InfoBadge>
+                </NavigationViewItem>
+            </NavigationView.MenuItems>
+
+            <Grid>
+                <!-- SECTION 1: COMPRESSION -->
+                <Grid x:Name="CompressionView">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0" Margin="20,12,20,16" ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="335" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Left Settings Card -->
+                        <Border Grid.Column="0"
+                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                BorderThickness="1"
+                                CornerRadius="8"
+                                Padding="16">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,6,0">
+                                <StackPanel x:Name="SettingsPanel" Spacing="14">
+                                    <TextBlock Text="Параметры сжатия" Style="{StaticResource SubtitleTextBlockStyle}" />
+
+                                    <!-- Target Size -->
+                                    <StackPanel Spacing="8">
+                                        <TextBlock Text="Целевой размер (КБ)" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                        <NumberBox x:Name="NumTargetKb"
+                                                   Value="500"
+                                                   Minimum="20"
+                                                   Maximum="51200"
+                                                   SpinButtonPlacementMode="Inline"
+                                                   SmallChange="50"
+                                                   LargeChange="200"
+                                                   ValueChanged="NumTargetKb_ValueChanged" />
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <Button Content="200 КБ" Tag="200" Click="PresetBtn_Click" />
+                                            <Button Content="500 КБ" Tag="500" Click="PresetBtn_Click" />
+                                            <Button Content="1 МБ" Tag="1024" Click="PresetBtn_Click" />
+                                            <Button Content="2 МБ" Tag="2048" Click="PresetBtn_Click" />
+                                        </StackPanel>
+                                    </StackPanel>
+
+                                    <MenuFlyoutSeparator />
+
+                                    <!-- Format -->
+                                    <RadioButtons x:Name="RbFormat" Header="Формат вывода" SelectedIndex="0" SelectionChanged="RbFormat_SelectionChanged">
+                                        <x:String>JPEG (универсальный)</x:String>
+                                        <x:String>WebP (лучшее сжатие)</x:String>
+                                        <x:String>Как в исходнике</x:String>
+                                    </RadioButtons>
+
+                                    <MenuFlyoutSeparator />
+
+                                    <!-- Quality Sliders -->
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="Автоподбор качества" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                        <Grid>
+                                            <TextBlock Text="Мин. качество" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                            <TextBlock x:Name="LblMinQ" Text="55%" HorizontalAlignment="Right" FontWeight="SemiBold" />
+                                        </Grid>
+                                        <Slider x:Name="SlMinQ" Minimum="20" Maximum="90" Value="55" ValueChanged="SlMinQ_ValueChanged" />
+
+                                        <Grid>
+                                            <TextBlock Text="Макс. качество" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                            <TextBlock x:Name="LblMaxQ" Text="95%" HorizontalAlignment="Right" FontWeight="SemiBold" />
+                                        </Grid>
+                                        <Slider x:Name="SlMaxQ" Minimum="50" Maximum="98" Value="95" ValueChanged="SlMaxQ_ValueChanged" />
+                                    </StackPanel>
+
+                                    <MenuFlyoutSeparator />
+
+                                    <!-- Resolution & Options -->
+                                    <StackPanel Spacing="10">
+                                        <ComboBox x:Name="CbMaxDim" Header="Макс. сторона (px, Lanczos3)" HorizontalAlignment="Stretch" SelectedIndex="2" SelectionChanged="CbMaxDim_SelectionChanged">
+                                            <ComboBoxItem Content="Не ограничивать (оригинал)" />
+                                            <ComboBoxItem Content="3840 px (4K)" />
+                                            <ComboBoxItem Content="2560 px (2K — рекомендуется)" />
+                                            <ComboBoxItem Content="1920 px (Full HD)" />
+                                            <ComboBoxItem Content="1280 px (Web)" />
+                                        </ComboBox>
+
+                                        <ToggleSwitch x:Name="TsAutoDownscale" Header="Уменьшать разрешение, если не влезает" IsOn="True" Toggled="TsAutoDownscale_Toggled" />
+                                        <ToggleSwitch x:Name="TsStripMeta" Header="Удалять метаданные (EXIF / GPS)" IsOn="True" Toggled="TsStripMeta_Toggled" />
+                                        <ToggleSwitch x:Name="TsSubfolders" Header="Включать подпапки при добавлении" IsOn="False" Toggled="TsSubfolders_Toggled" />
+                                    </StackPanel>
+
+                                    <MenuFlyoutSeparator />
+
+                                    <!-- Output -->
+                                    <StackPanel Spacing="8">
+                                        <StackPanel.ChildrenTransitions>
+                                            <TransitionCollection>
+                                                <RepositionThemeTransition />
+                                                <AddDeleteThemeTransition />
+                                            </TransitionCollection>
+                                        </StackPanel.ChildrenTransitions>
+                                        <RadioButtons x:Name="RbOutput" Header="Куда сохранять" SelectedIndex="0" SelectionChanged="RbOutput_SelectionChanged">
+                                            <x:String>Рядом с исходником</x:String>
+                                            <x:String>В отдельную папку</x:String>
+                                        </RadioButtons>
+                                        <StackPanel x:Name="CustomOutPanel" Spacing="4" Visibility="Collapsed">
+                                            <Button x:Name="BtnPickOutDir" Content="Выбрать папку..." Click="BtnPickOutDir_Click" />
+                                            <TextBlock x:Name="LblOutDir" Text="Папка не выбрана" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                        <TextBox x:Name="TxtSuffix" Header="Суффикс имени файла" Text="_compressed" PlaceholderText="_compressed" TextChanged="TxtSuffix_TextChanged" />
+                                        <ToggleSwitch x:Name="TsOverwrite" Header="Перезаписывать существующие" IsOn="True" Toggled="TsOverwrite_Toggled" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Border>
+
+                        <!-- Right Queue Area -->
+                        <Grid Grid.Column="1" RowSpacing="12" AllowDrop="True" DragEnter="Queue_DragEnter" DragLeave="Queue_DragLeave" DragOver="Queue_DragOver" Drop="Queue_Drop">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+
+                            <!-- Action Bar -->
+                            <Grid Grid.Row="0">
+                                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Left">
+                                    <Button x:Name="BtnAddFiles" Click="BtnAddFiles_Click" ToolTipService.ToolTip="Ctrl+O">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <FontIcon Glyph="&#xE710;" FontSize="14" />
+                                            <TextBlock Text="Добавить файлы" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button x:Name="BtnAddFolder" Click="BtnAddFolder_Click">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <FontIcon Glyph="&#xE8B7;" FontSize="14" />
+                                            <TextBlock Text="Папка" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button x:Name="BtnClear" Content="Очистить" Click="BtnClear_Click" IsEnabled="False" />
+                                </StackPanel>
+
+                                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                                    <StackPanel.ChildrenTransitions>
+                                        <TransitionCollection>
+                                            <RepositionThemeTransition />
+                                            <AddDeleteThemeTransition />
+                                        </TransitionCollection>
+                                    </StackPanel.ChildrenTransitions>
+                                    <Button x:Name="BtnCancel"
+                                            Content="Отмена"
+                                            Visibility="Collapsed"
+                                            ToolTipService.ToolTip="Esc"
+                                            Click="BtnCancel_Click" />
+                                    <Button x:Name="BtnCompress"
+                                            Style="{StaticResource AccentButtonStyle}"
+                                            IsEnabled="False"
+                                            Click="BtnCompress_Click">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <FontIcon Glyph="&#xE945;" FontSize="14" />
+                                            <TextBlock x:Name="TxtCompressBtn" Text="Сжать (0)" />
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                            </Grid>
+
+                            <!-- Native WinUI 3 InfoBar -->
+                            <InfoBar x:Name="StatusInfoBar"
+                                     Grid.Row="1"
+                                     IsOpen="False"
+                                     IsClosable="True">
+                                <InfoBar.Transitions>
+                                    <TransitionCollection>
+                                        <EntranceThemeTransition FromVerticalOffset="-16" />
+                                    </TransitionCollection>
+                                </InfoBar.Transitions>
+                            </InfoBar>
+
+                            <!-- Empty Drop Zone -->
+                            <Border x:Name="DropZone"
+                                    Grid.Row="2"
+                                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                    BorderThickness="1.5"
+                                    CornerRadius="8">
+                                <Border.Transitions>
+                                    <TransitionCollection>
+                                        <EntranceThemeTransition FromVerticalOffset="14" />
+                                    </TransitionCollection>
+                                </Border.Transitions>
+                                <StackPanel x:Name="DropZoneContent" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10" CenterPoint="150,55,0">
+                                    <StackPanel.ScaleTransition>
+                                        <Vector3Transition Duration="0:0:0.18" />
+                                    </StackPanel.ScaleTransition>
+                                    <FontIcon Glyph="&#xEB9F;" FontSize="44" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                                    <TextBlock Text="Перетащите сюда фотографии или папку" Style="{StaticResource SubtitleTextBlockStyle}" HorizontalAlignment="Center" />
+                                    <TextBlock Text="Ctrl+O — выбрать файлы · Ctrl+V — вставить из буфера" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" HorizontalAlignment="Center" />
+                                    <TextBlock Text="Поддерживаются JPG, PNG, WebP, BMP, TIFF, GIF" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorTertiaryBrush}" HorizontalAlignment="Center" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Queue ListView -->
+                            <ListView x:Name="QueueListView"
+                                      Grid.Row="2"
+                                      SelectionMode="None"
+                                      IsItemClickEnabled="True"
+                                      ItemClick="QueueListView_ItemClick"
+                                      Visibility="Collapsed"
+                                      Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                      BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                      BorderThickness="1"
+                                      CornerRadius="8"
+                                      Padding="6">
+                                <ListView.ItemContainerTransitions>
+                                    <TransitionCollection>
+                                        <AddDeleteThemeTransition />
+                                        <ReorderThemeTransition />
+                                    </TransitionCollection>
+                                </ListView.ItemContainerTransitions>
+                                <ListView.ItemTemplate>
+                                    <DataTemplate x:DataType="local:FileQueueItem">
+                                        <Grid Padding="6,8" ColumnSpacing="12">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="48" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+
+                                            <Border Grid.Column="0" Width="48" Height="48" CornerRadius="6" Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                                                <Image Source="{x:Bind Thumbnail, Mode=OneWay}" Stretch="UniformToFill" />
+                                            </Border>
+
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                                <TextBlock Text="{x:Bind FileName}" Style="{StaticResource BodyStrongTextBlockStyle}" TextTrimming="CharacterEllipsis" />
+                                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                                    <TextBlock Text="{x:Bind OrigSizeText}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                                    <TextBlock Text="→" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                                                    <TextBlock Text="{x:Bind OutSizeText, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" FontWeight="SemiBold" />
+                                                    <TextBlock Text="{x:Bind SavingsText, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource SystemFillColorSuccessBrush}" FontWeight="SemiBold" />
+                                                    <TextBlock Text="{x:Bind DimsText, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                                </StackPanel>
+                                            </StackPanel>
+
+                                            <Border Grid.Column="2" Background="{ThemeResource SubtleFillColorSecondaryBrush}" CornerRadius="4" Padding="8,4" VerticalAlignment="Center">
+                                                <TextBlock Text="{x:Bind StatusText, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" FontWeight="SemiBold" Foreground="{x:Bind StatusBrush, Mode=OneWay}" />
+                                            </Border>
+
+                                            <Button Grid.Column="3" Tag="{x:Bind FilePath}" Click="BtnRemoveItem_Click" Background="Transparent" BorderThickness="0" Padding="6" VerticalAlignment="Center">
+                                                <FontIcon Glyph="&#xE711;" FontSize="12" />
+                                            </Button>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListView.ItemTemplate>
+                            </ListView>
+                        </Grid>
+                    </Grid>
+
+                    <!-- Footer -->
+                    <Border Grid.Row="1"
+                            Background="{ThemeResource LayerFillColorDefaultBrush}"
+                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                            BorderThickness="0,1,0,0"
+                            Padding="20,10">
+                        <Grid>
+                            <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                                <ProgressBar x:Name="ProgressBar" Width="160" Visibility="Collapsed" />
+                                <TextBlock x:Name="LblStatus" Text="Готово к работе. Перетащите фото в окно." Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" />
+                            </StackPanel>
+
+                            <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                <TextBlock x:Name="LblSummary" Style="{StaticResource BodyStrongTextBlockStyle}" VerticalAlignment="Center" />
+                                <Button x:Name="BtnOpenOutDir" Content="Открыть папку вывода" Visibility="Collapsed" Click="BtnOpenOutDir_Click" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <!-- SECTION 2: UPDATES -->
+                <ScrollViewer x:Name="UpdatesView" Visibility="Collapsed" Padding="24,16">
+                    <ScrollViewer.Transitions>
+                        <TransitionCollection>
+                            <EntranceThemeTransition FromVerticalOffset="16" />
+                        </TransitionCollection>
+                    </ScrollViewer.Transitions>
+                    <StackPanel MaxWidth="740" Spacing="16" HorizontalAlignment="Stretch">
+                        <TextBlock Text="Обновление программы" Style="{StaticResource TitleTextBlockStyle}" />
+
+                        <!-- Current Version & Repo Card -->
+                        <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                BorderThickness="1"
+                                CornerRadius="8"
+                                Padding="20">
+                            <StackPanel Spacing="16">
+                                <Grid>
+                                    <StackPanel Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
+                                        <Border Width="44" Height="44" CornerRadius="10" Background="{ThemeResource AccentFillColorDefaultBrush}">
+                                            <FontIcon Glyph="&#xE895;" FontSize="20" Foreground="White" />
+                                        </Border>
+                                        <StackPanel VerticalAlignment="Center" Spacing="2">
+                                            <TextBlock x:Name="TxtCurrentVersion" Text="Photo Compressor · Версия 1.0.0" Style="{StaticResource SubtitleTextBlockStyle}" />
+                                            <TextBlock x:Name="TxtInstallMode" Text="Режим запуска: определение..." Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                        </StackPanel>
+                                    </StackPanel>
+
+                                    <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                        <ProgressRing x:Name="UpdateCheckRing" IsActive="False" Width="22" Height="22" Visibility="Collapsed" />
+                                        <Button x:Name="BtnCheckUpdates" Style="{StaticResource AccentButtonStyle}" Click="BtnCheckUpdates_Click">
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <FontIcon Glyph="&#xE72C;" FontSize="14" />
+                                                <TextBlock Text="Проверить обновления" />
+                                            </StackPanel>
+                                        </Button>
+                                    </StackPanel>
+                                </Grid>
+
+                                <MenuFlyoutSeparator />
+
+                                <Grid ColumnSpacing="16">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="TxtGitHubRepo"
+                                             Grid.Column="0"
+                                             Header="Репозиторий GitHub (владелец/репозиторий)"
+                                             PlaceholderText="XZ-LITE/PhotoCompressor"
+                                             TextChanged="TxtGitHubRepo_TextChanged" />
+                                    <ToggleSwitch x:Name="TsCheckStartup"
+                                                  Grid.Column="1"
+                                                  Header="Автопроверка при запуске"
+                                                  IsOn="True"
+                                                  Toggled="TsCheckStartup_Toggled" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Update Status InfoBar -->
+                        <InfoBar x:Name="UpdateInfoBar" IsOpen="False" IsClosable="False" />
+
+                        <!-- New Release Card -->
+                        <Border x:Name="UpdateReleaseCard"
+                                Visibility="Collapsed"
+                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                BorderThickness="1"
+                                CornerRadius="8"
+                                Padding="20">
+                            <Border.Transitions>
+                                <TransitionCollection>
+                                    <EntranceThemeTransition FromVerticalOffset="12" />
+                                </TransitionCollection>
+                            </Border.Transitions>
+                            <StackPanel Spacing="12">
+                                <Grid>
+                                    <StackPanel Spacing="2">
+                                        <TextBlock x:Name="TxtReleaseTitle" Text="Доступно обновление" Style="{StaticResource SubtitleTextBlockStyle}" />
+                                        <TextBlock x:Name="TxtAssetInfo" Text="" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}" CornerRadius="6" Padding="12">
+                                    <ScrollViewer MaxHeight="180" VerticalScrollBarVisibility="Auto">
+                                        <TextBlock x:Name="TxtReleaseNotes" TextWrapping="Wrap" Style="{StaticResource BodyTextBlockStyle}" />
+                                    </ScrollViewer>
+                                </Border>
+
+                                <StackPanel x:Name="UpdateDownloadPanel" Spacing="6" Visibility="Collapsed">
+                                    <Grid>
+                                        <TextBlock Text="Загрузка обновления..." Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                        <TextBlock x:Name="TxtDownloadPercent" Text="0%" HorizontalAlignment="Right" Style="{StaticResource CaptionTextBlockStyle}" FontWeight="SemiBold" />
+                                    </Grid>
+                                    <ProgressBar x:Name="UpdateDownloadProgress" Minimum="0" Maximum="100" Value="0" />
+                                </StackPanel>
+
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <Button x:Name="BtnDownloadUpdate" Style="{StaticResource AccentButtonStyle}" Click="BtnDownloadUpdate_Click">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <FontIcon Glyph="&#xE896;" FontSize="14" />
+                                            <TextBlock Text="Скачать и обновить" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button x:Name="BtnOpenGitHubRelease" Content="Открыть страницу релиза" Click="BtnOpenGitHubRelease_Click" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+        </NavigationView>
+    </Grid>
+</Window>
